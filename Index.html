@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>✨ Reveal the Magic ✨</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg,#2b1055,#7597de,#ff9a9e,#fbc2eb);
+    background-size:300% 300%;
+    animation: bgShift 14s ease infinite;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; touch-action:manipulation; color:#fff;
+    user-select:none; -webkit-user-select:none;
+  }
+  @keyframes bgShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+
+  #stage { display:flex; flex-direction:column; align-items:center; gap:10px; height:100%; padding:12px; z-index:2; }
+
+  h1 { font-size:clamp(18px,4.5vw,28px); text-shadow:0 2px 12px rgba(0,0,0,.4); letter-spacing:.5px; }
+
+  #progressWrap {
+    width:min(78vw,330px); height:14px; border-radius:99px;
+    background:rgba(255,255,255,.22); overflow:hidden;
+    box-shadow:inset 0 1px 4px rgba(0,0,0,.3);
+  }
+  #progressBar {
+    height:100%; width:0%; border-radius:99px;
+    background:linear-gradient(90deg,#ffd36e,#ff7eb3,#c86bff);
+    transition:width .45s ease; box-shadow:0 0 12px #ff9ecd;
+  }
+  #progressText { font-size:13px; opacity:.9; }
+
+  #photoWrap {
+    position:relative; flex:1; min-height:0;
+    width:min(58vw,300px);
+    border-radius:22px; overflow:hidden;
+    box-shadow:0 18px 50px rgba(0,0,0,.45), 0 0 0 3px rgba(255,255,255,.35);
+    background:linear-gradient(160deg,#ffffff22,#ffffff0d);
+  }
+  #photo { width:100%; height:100%; object-fit:contain; display:block;
+           background:radial-gradient(circle at 50% 30%, #ffffff33, #00000033); }
+  #tiles {
+    position:absolute; inset:0; display:grid;
+    grid-template-columns:repeat(10,1fr); grid-template-rows:repeat(22,1fr);
+  }
+  .tile {
+    background:linear-gradient(135deg,#ffffffcc,#ffd6ecaa);
+    border:.5px solid #ffffff55;
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  .tile.gone { opacity:0; transform:scale(.2) rotate(25deg); }
+
+  #hud { display:flex; gap:18px; font-size:15px; text-shadow:0 1px 6px rgba(0,0,0,.5); }
+  #soundBtn { background:none; border:none; font-size:22px; cursor:pointer; }
+
+  #fxLayer { position:fixed; inset:0; pointer-events:none; z-index:5; overflow:hidden; }
+  .heart {
+    position:fixed; bottom:-50px; font-size:36px; cursor:pointer;
+    pointer-events:auto; filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));
+    animation:rise linear forwards; will-change:transform;
+  }
+  @keyframes rise {
+    to { transform:translate(var(--dx),-115vh) rotate(var(--rot)); opacity:.9; }
+  }
+  .spark { position:fixed; pointer-events:none; font-size:18px; z-index:6; }
+
+  .overlay {
+    position:fixed; inset:0; z-index:20; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:18px; text-align:center;
+    background:rgba(20,8,40,.72); backdrop-filter:blur(8px); padding:24px;
+  }
+  .overlay.hidden { display:none; }
+  .overlay h2 { font-size:clamp(24px,6vw,38px); }
+  .overlay p  { max-width:420px; line-height:1.5; opacity:.92; }
+  .btn {
+    padding:14px 42px; font-size:18px; font-weight:700; color:#5b2a86;
+    background:linear-gradient(90deg,#ffe29f,#ffa99f); border:none; border-radius:99px;
+    cursor:pointer; box-shadow:0 8px 24px rgba(255,150,180,.5);
+    transition:transform .15s ease;
+  }
+  .btn:active { transform:scale(.93); }
+
+  #quizModal .card {
+    background:linear-gradient(160deg,#ffffff,#ffe6f2);
+    color:#4a2569; border-radius:24px; padding:26px 22px; width:min(90vw,380px);
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  #quizModal h3 { margin-bottom:6px; font-size:20px; }
+  #quizQ { font-size:17px; font-weight:600; margin:10px 0 18px; }
+  .opt {
+    display:block; width:100%; margin:8px 0; padding:12px; font-size:16px;
+    border:2px solid #e3c8ff; border-radius:14px; background:#fff; color:#4a2569;
+    cursor:pointer; transition:all .15s ease;
+  }
+  .opt:hover { background:#f6e9ff; }
+  .opt.correct { background:#b9f6ca; border-color:#43a047; }
+  .opt.wrong   { background:#ffcdd2; border-color:#e53935; }
+
+  #confettiCanvas { position:fixed; inset:0; pointer-events:none; z-index:30; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <h1>✨ Reveal the Magic ✨</h1>
+  <div id="progressWrap"><div id="progressBar"></div></div>
+  <div id="progressText">0% revealed</div>
+  <div id="photoWrap">
+    <img id="photo" alt="hidden cutout">
+    <div id="tiles"></div>
+  </div>
+  <div id="hud">
+    <span id="score">⭐ 0</span>
+    <span id="streak">🔥 x0</span>
+    <button id="soundBtn" title="sound">🔊</button>
+  </div>
+</div>
+
+<div id="fxLayer"></div>
+
+<div id="startScreen" class="overlay">
+  <h2>💌 A little game for you</h2>
+  <p>Tap the floating hearts 💕, answer the surprise questions, and slowly reveal
+     the hidden photo… all the way to 100% for a celebration! 🎉</p>
+  <button class="btn" id="startBtn">Start 💫</button>
+</div>
+
+<div id="quizModal" class="overlay hidden">
+  <div class="card">
+    <h3>🎁 Bonus Question!</h3>
+    <div id="quizQ"></div>
+    <div id="quizOpts"></div>
+  </div>
+</div>
+
+<div id="winScreen" class="overlay hidden">
+  <h2 id="winTitle">🎉 100% Revealed! 🎉</h2>
+  <p id="winMsg">You did it, superstar! There she is — in all her glory. 💖</p>
+  <button class="btn" id="replayBtn">Play Again 🔁</button>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+/* ==================== CONFIG — edit me! ==================== */
+const CONFIG = {
+  title: "✨ Reveal the Magic ✨",
+  winTitle: "🎉 100% Revealed! 🎉",
+  winMsg: "You did it, superstar! There she is — in all her glory. 💖",
+  // Replace these with questions about her (favorite things, memories, inside jokes…)
+  questions: [
+    { q:"How many continents are there on Earth?", opts:["5","6","7","8"], a:2 },
+    { q:"Which planet is known as the Red Planet?", opts:["Venus","Mars","Jupiter","Saturn"], a:1 },
+    { q:"What colour do you get mixing blue and yellow?", opts:["Purple","Orange","Green","Pink"], a:2 },
+    { q:"How many days are in a leap year?", opts:["364","365","366","367"], a:2 },
+    { q:"Which animal is known for never forgetting?", opts:["Cat","Dog","Elephant","Rabbit"], a:2 },
+    { q:"What is the capital of France?", opts:["London","Paris","Rome","Madrid"], a:1 },
+    { q:"How many colours are in a rainbow?", opts:["5","6","7","8"], a:2 },
+    { q:"What do bees make?", opts:["Jam","Honey","Butter","Syrup"], a:1 }
+  ]
+};
+/* IMG_B64: filled by build step (single-file mode). If left as placeholder,
+   the game loads "girl-cutout.png" from the same folder. */
+const IMG_B64 = "__IMG_B64__";
+/* ============================================================ */
+
+const COLS = 10, ROWS = 22, TOTAL = COLS * ROWS;
+const HEART_EMOJIS = ["❤️","🧡","💛","💚","💙","💜","🩷","💖"];
+
+const photo   = document.getElementById("photo");
+const tilesEl = document.getElementById("tiles");
+const fxLayer = document.getElementById("fxLayer");
+const bar     = document.getElementById("progressBar");
+const pText   = document.getElementById("progressText");
+const scoreEl = document.getElementById("score");
+const streakEl= document.getElementById("streak");
+
+photo.src = IMG_B64.startsWith("data:") ? IMG_B64 : "girl-cutout.png";
+document.title = CONFIG.title;
+document.querySelector("h1").textContent = CONFIG.title;
+
+/* ---------- tiles ---------- */
+let revealOrder = [];
+function buildTiles(){
+  tilesEl.innerHTML = "";
+  revealOrder = [...Array(TOTAL).keys()];
+  for(let i=revealOrder.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [revealOrder[i],revealOrder[j]] = [revealOrder[j],revealOrder[i]];
+  }
+  for(let i=0;i<TOTAL;i++){
+    const d = document.createElement("div");
+    d.className = "tile";
+    tilesEl.appendChild(d);
+  }
+}
+buildTiles(); // % based, safe before image loads
+
+/* ---------- state ---------- */
+let revealed = 0, score = 0, streak = 0, heartsPopped = 0;
+let playing = false, muted = false, quizOpen = false, won = false;
+
+function updatePhoto(){
+  const p = revealed / TOTAL;
+  const blur = (1 - p) * 12;
+  photo.style.filter = `blur(${blur.toFixed(1)}px) saturate(${(0.5 + p*0.7).toFixed(2)})`;
+  bar.style.width = (p*100).toFixed(1) + "%";
+  pText.textContent = Math.round(p*100) + "% revealed";
+}
+
+function reveal(n){
+  if(won) return;
+  for(let i=0;i<n && revealOrder.length;i++){
+    const idx = revealOrder.pop();
+    const tile = tilesEl.children[idx];
+    if(tile && !tile.classList.contains("gone")){
+      tile.style.transitionDelay = (Math.random()*0.35)+"s";
+      tile.classList.add("gone");
+      revealed++;
+    }
+  }
+  updatePhoto();
+  if(revealed >= TOTAL) win();
+}
+
+/* ---------- sound (WebAudio, no files) ---------- */
+let actx = null;
+function beep(freq, dur=0.12, type="sine", when=0){
+  if(muted) return;
+  actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.15, actx.currentTime + when);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + when + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(actx.currentTime + when); o.stop(actx.currentTime + when + dur);
+}
+const popSound  = () => beep(650, .1, "sine");
+const goldSound = () => { beep(660,.1); beep(880,.1,"sine",.08); beep(1180,.14,"sine",.16); };
+const winSound  = () => [523,659,784,1046].forEach((f,i)=>beep(f,.22,"triangle",i*.13));
+
+document.getElementById("soundBtn").onclick = e => {
+  muted = !muted; e.target.textContent = muted ? "🔇" : "🔊";
+};
+
+/* ---------- sparkle burst ---------- */
+function sparkle(x, y, emoji="✨", count=9){
+  for(let i=0;i<count;i++){
+    const s = document.createElement("span");
+    s.className = "spark";
+    s.textContent = emoji;
+    s.style.left = x+"px"; s.style.top = y+"px";
+    document.body.appendChild(s);
+    const ang = Math.random()*Math.PI*2, dist = 40+Math.random()*80;
+    s.animate([
+      { transform:"translate(0,0) scale(1)", opacity:1 },
+      { transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px) scale(.2)`, opacity:0 }
+    ], { duration:600+Math.random()*400, easing:"ease-out" }).onfinish = () => s.remove();
+  }
+}
+
+/* ---------- hearts ---------- */
+function spawnHeart(){
+  if(!playing || quizOpen || won) return;
+  const golden = Math.random() < 0.08;
+  const h = document.createElement("span");
+  h.className = "heart";
+  h.textContent = golden ? "⭐" : HEART_EMOJIS[Math.floor(Math.random()*HEART_EMOJIS.length)];
+  h.style.left = (6 + Math.random()*82) + "vw";
+  h.style.fontSize = (golden ? 46 : 30 + Math.random()*14) + "px";
+  h.style.setProperty("--dx", (Math.random()*120-60) + "px");
+  h.style.setProperty("--rot", (Math.random()*80-40) + "deg");
+  const life = 3800 + Math.random()*1400;
+  h.style.animationDuration = life + "ms";
+  fxLayer.appendChild(h);
+  h.addEventListener("animationend", () => { h.remove(); streak = 0; streakEl.textContent = "🔥 x0"; });
+
+  h.addEventListener("pointerdown", ev => {
+    ev.preventDefault();
+    const r = h.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    h.remove();
+    streak++; heartsPopped++;
+    if(golden){
+      score += 50; goldSound();
+      sparkle(cx, cy, "⭐", 14);
+      reveal(16);
+    } else {
+      score += 10 * Math.min(streak, 5);
+      popSound();
+      sparkle(cx, cy);
+      reveal(4);
+    }
+    scoreEl.textContent = "⭐ " + score;
+    streakEl.textContent = "🔥 x" + streak;
+    if(heartsPopped % 6 === 0) setTimeout(openQuiz, 350);
+  }, { once:true });
+}
+
+setInterval(spawnHeart, 850);
+/* slow passive drip — the photo always creeps forward while playing */
+setInterval(() => { if(playing && !quizOpen && !won) reveal(1); }, 3000);
+
+/* ---------- quiz ---------- */
+const quizModal = document.getElementById("quizModal");
+const quizQ = document.getElementById("quizQ");
+const quizOpts = document.getElementById("quizOpts");
+const usedQ = new Set();
+
+function openQuiz(){
+  if(won) return;
+  if(usedQ.size >= CONFIG.questions.length) usedQ.clear();
+  let qi; do { qi = Math.floor(Math.random()*CONFIG.questions.length); } while(usedQ.has(qi));
+  usedQ.add(qi);
+  const item = CONFIG.questions[qi];
+  quizQ.textContent = item.q;
+  quizOpts.innerHTML = "";
+  item.opts.forEach((opt, i) => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = opt;
+    b.onclick = () => {
+      [...quizOpts.children].forEach(c => c.disabled = true);
+      if(i === item.a){
+        b.classList.add("correct");
+        score += 100; winSound && beep(700,.15,"triangle"); setTimeout(()=>beep(1050,.2,"triangle",.12),120);
+        reveal(24);
+        sparkle(innerWidth/2, innerHeight/2, "🎉", 16);
+      } else {
+        b.classList.add("wrong");
+        quizOpts.children[item.a].classList.add("correct");
+        reveal(6);
+        beep(220,.25,"sawtooth");
+      }
+      scoreEl.textContent = "⭐ " + score;
+      setTimeout(() => { quizModal.classList.add("hidden"); quizOpen = false; }, 1400);
+    };
+    quizOpts.appendChild(b);
+  });
+  quizOpen = true;
+  quizModal.classList.remove("hidden");
+}
+
+/* ---------- win + confetti ---------- */
+function win(){
+  if(won) return;
+  won = true; playing = false;
+  document.getElementById("winTitle").textContent = CONFIG.winTitle;
+  document.getElementById("winMsg").textContent = CONFIG.winMsg;
+  winSound();
+  confettiBurst();
+  setTimeout(() => document.getElementById("winScreen").classList.remove("hidden"), 1200);
+}
+
+function confettiBurst(){
+  const cv = document.getElementById("confettiCanvas");
+  const ctx = cv.getContext("2d");
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ["#ffd36e","#ff7eb3","#c86bff","#7ef0ff","#b9f6ca"];
+  const parts = Array.from({length:180}, () => ({
+    x: Math.random()*cv.width, y: -20 - Math.random()*cv.height*0.5,
+    w: 6+Math.random()*8, h: 8+Math.random()*10,
+    c: colors[Math.floor(Math.random()*colors.length)],
+    vy: 2+Math.random()*3.5, vx: -1.5+Math.random()*3,
+    rot: Math.random()*Math.PI, vr: -0.15+Math.random()*0.3
+  }));
+  const start = performance.now();
+  (function tick(now){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    if(now - start < 5000) requestAnimationFrame(tick);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  })(start);
+}
+
+/* ---------- controls ---------- */
+document.getElementById("startBtn").onclick = () => {
+  document.getElementById("startScreen").classList.add("hidden");
+  playing = true;
+  updatePhoto();
+};
+document.getElementById("replayBtn").onclick = () => location.reload();
+
+updatePhoto();
+</script>
+</body>
+</html>
